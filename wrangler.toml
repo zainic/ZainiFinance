@@ -14,7 +14,7 @@ REGISTRATION_OPEN = "true"
 [[d1_databases]]
 binding = "VAULT_DB"
 database_name = "zainifinance-users-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "b07c2fd4-c98f-4e35-9a36-248cc81c484d"
 migrations_dir = "migrations"
 
 [triggers]
