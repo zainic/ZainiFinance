@@ -446,3 +446,94 @@ input:focus,select:focus{border-color:var(--cyan)}
  .report-grid .table-panel{grid-column:2;grid-row:1;}
  .report-grid .report-wallet-panel{grid-column:1/-1;grid-row:2;}
 }
+
+/* Refined neon navigation: purpose-built, consistently sized line icons. */
+.sidebar .nav{
+  gap:6px;min-height:0;overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:#284959 transparent;
+  padding:2px 1px 3px;
+}
+.sidebar .navbutton{
+  display:flex;align-items:center;justify-content:flex-start;
+  gap:12px;min-height:52px;padding:7px 10px;
+  text-align:left;border:1px solid transparent;border-radius:3px;
+  background:transparent;color:#a7bac9;font-weight:600;letter-spacing:.01em;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.sidebar .navbutton .navicon{
+  width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;
+  position:relative;isolation:isolate;line-height:1;color:#a7bac9;
+}
+.sidebar .navicon:before,.sidebar .navicon:after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  clip-path:polygon(0 7px,7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);
+}
+.sidebar .navicon:before{
+  background:linear-gradient(135deg,#33495c,#243743 67%,#3f5869);
+}
+.sidebar .navicon:after{
+  inset:1px;background:linear-gradient(150deg,#172733,#101e2a);
+}
+.sidebar .navicon svg{display:block;width:22px;height:22px;overflow:visible;flex-shrink:0;}
+.sidebar .navtext{font-size:14px;line-height:1.25;min-width:0;}
+.sidebar .navtext-short{display:none;}
+.sidebar .navbutton:hover{
+  color:var(--light);border-color:#2c485b;background:#142532;
+}
+.sidebar .navbutton:hover .navicon{color:#e8f1fa;}
+.sidebar .navbutton.active{
+  color:var(--cyan);font-weight:700;
+  background:linear-gradient(100deg,#00e5f713 0%,#00e5f705 100%);
+  border-color:#00c7dc42;
+}
+.sidebar .navbutton.active:before{
+  left:0;top:9px;bottom:9px;width:2px;height:auto;border-radius:2px;
+  background:#00e5f7;box-shadow:0 0 12px #00e5f778;
+}
+.sidebar .navbutton.active .navicon{color:#00e5f7;filter:drop-shadow(0 0 5px #00e5f73b);}
+.sidebar .navbutton.active .navicon:before{
+  background:linear-gradient(135deg,#00e5f7 0%,#276f85 42%,#1b5567 76%,#ff36b6 100%);
+}
+.sidebar .navbutton.active .navicon:after{
+  background:radial-gradient(ellipse at 10% 10%,#174152,#102b38 64%);
+}
+.sidebar .navbutton:focus-visible{outline:2px solid var(--cyan);outline-offset:-2px;}
+.sidebar .navlabel{margin:0 0 8px;padding-left:11px;color:#8ea6b7;font-size:10px;letter-spacing:1.5px;}
+.sidebar .sidebar-brand,.sidebar .sidefoot{flex-shrink:0;}
+@media(max-width:1150px) and (min-width:901px){
+  .sidebar .navbutton{gap:9px;padding:7px 8px;}
+  .sidebar .navtext{font-size:13px;}
+}
+@media(min-width:681px) and (max-width:900px){
+  .sidebar .nav{gap:6px;padding:1px 0;}
+  .sidebar .navbutton{justify-content:center;gap:0;min-height:46px;padding:5px 2px;}
+  .sidebar .navbutton .navicon{width:35px;height:35px;flex-basis:35px;}
+  .sidebar .navbutton .navtext{display:none;}
+  .sidebar .navbutton.active:before{top:7px;bottom:7px;}
+}
+@media(min-width:681px) and (max-height:700px){
+  .sidebar .sidebar-brand{margin-bottom:21px;}
+  .sidebar .nav{gap:3px;}
+  .sidebar .navbutton{min-height:45px;padding-top:5px;padding-bottom:5px;}
+  .sidebar .navbutton .navicon{width:32px;height:32px;flex-basis:32px;}
+  .sidebar .navicon svg{width:21px;height:21px;}
+  .sidebar .system{display:none;}
+}
+@media(max-width:680px){
+  .sidebar .nav{
+    gap:3px;padding:2px 1px;overflow-x:auto;overflow-y:hidden;
+    align-items:stretch;justify-content:flex-start;
+    scrollbar-width:thin;scrollbar-color:#31586c transparent;
+  }
+  .sidebar .navbutton{flex:1 0 60px;min-width:60px;max-width:94px;min-height:0;
+    justify-content:center;flex-direction:column;gap:3px;padding:3px 2px 4px;
+    border-radius:2px;text-align:center;}
+  .sidebar .navbutton .navicon{width:30px;height:30px;flex:0 0 30px;}
+  .sidebar .navicon svg{width:20px;height:20px;}
+  .sidebar .navbutton .navtext{font-size:10px;line-height:1.1;white-space:nowrap;}
+  .sidebar .navtext-full{display:none;}
+  .sidebar .navtext-short{display:inline;}
+  .sidebar .navbutton.active:before{top:0;left:9px;right:9px;bottom:auto;width:auto;height:2px;}
+}
+@media(prefers-reduced-motion:reduce){.sidebar .navbutton{transition:none;}}
