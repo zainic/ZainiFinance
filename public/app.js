@@ -11,8 +11,42 @@ const dateStr=(date)=>{const d=new Date(date);return [d.getFullYear(),String(d.g
 const relativeDate=(ago=0)=>{const d=new Date();d.setDate(d.getDate()-ago);return dateStr(d)};
 const dateDisplay=v=>new Date(v+'T12:00:00').toLocaleDateString('id-ID',{month:'short',day:'numeric'});
 const demo=()=>{const sample=[{id:uid(),kind:'Bank',name:'Sample bank',opening:6800000},{id:uid(),kind:'E-wallet',name:'Sample e-wallet',opening:900000},{id:uid(),kind:'E-money',name:'Sample transit card',opening:320000},{id:uid(),kind:'Cash',name:'Sample cash',opening:1220000}];return {currency:'IDR',opening:0,wallets:sample,demo:true,tx:[
-['Monthly salary','Salary',8500000,'income',0],['Monthly rent','Housing',2250000,'expense',1],['Groceries','Food',340000,'expense',2],['Transport top-up','Transport',150000,'expense',3],['Design project','Freelance',1250000,'income',4],['Streaming','Entertainment',65000,'expense',5],['Tech accessories','Shopping',375000,'expense',7],['Dinner','Food',145000,'expense',9],['Internet plan','Utilities',350000,'expense',12],['Electricity','Utilities',275000,'expense',14],['Groceries','Food',286000,'expense',17],['Coffee shops','Food',115000,'expense',19],['Ride share','Transport',85000,'expense',22],['Cinema','Entertainment',95000,'expense',25],['Freelance project','Freelance',600000,'income',27]].map(([name,cat,amount,type,ago])=>({id:uid(),name,cat,amount,type,date:relativeDate(ago),walletId:sample[type==='income'||cat==='Housing'||cat==='Shopping'?0:cat==='Transport'?2:cat==='Food'?3:1].id,counterparty:type==='income'?'Sample payer':'Sample merchant'})),budgets:[['Housing',2800000],['Food',1800000],['Transport',800000],['Shopping',900000],['Entertainment',450000],['Utilities',800000]].map(([cat,limit])=>({id:uid(),cat,limit})),goals:[{id:uid(),name:'Emergency fund',target:15000000,saved:9250000},{id:uid(),name:'Future upgrade',target:8000000,saved:3450000}]};};
+['Monthly salary','Salary',8500000,'income',0],['Monthly rent','Housing',2250000,'expense',1],['Groceries','Food',340000,'expense',2],['Transport top-up','Transport',150000,'expense',3],['Design project','Freelance',1250000,'income',4],['Streaming','Entertainment',65000,'expense',5],['Tech accessories','Shopping',375000,'expense',7],['Dinner','Food',145000,'expense',9],['Internet plan','Utilities',350000,'expense',12],['Electricity','Utilities',275000,'expense',14],['Groceries','Food',286000,'expense',17],['Coffee shops','Food',115000,'expense',19],['Ride share','Transport',85000,'expense',22],['Cinema','Entertainment',95000,'expense',25],['Freelance project','Freelance',600000,'income',27]].map(([name,cat,amount,type,ago])=>({id:uid(),name,cat,amount,type,date:relativeDate(ago),walletId:sample[type==='income'||cat==='Housing'||cat==='Shopping'?0:cat==='Transport'?2:cat==='Food'?3:1].id,counterparty:type==='income'?'Sample payer':'Sample merchant'})).reverse(),budgets:[['Housing',2800000],['Food',1800000],['Transport',800000],['Shopping',900000],['Entertainment',450000],['Utilities',800000]].map(([cat,limit])=>({id:uid(),cat,limit})),goals:[{id:uid(),name:'Emergency fund',target:15000000,saved:9250000},{id:uid(),name:'Future upgrade',target:8000000,saved:3450000}]};};
 let page='overview',days=30;
+let showAllAmounts=false;
+const privacyOverrides=new Set();
+const MASK='Rp •.•••.•••';
+const isRevealed=key=>showAllAmounts!==privacyOverrides.has(key);
+const eyeIcon=visible=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(visible?'<path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 5.2A11.7 11.7 0 0 1 12 5c6 0 10 7 10 7a19 19 0 0 1-3 3.8M6.3 6.4C3.5 8.6 2 12 2 12s4 7 10 7a10 10 0 0 0 4.5-1.2"/>':'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')+'</svg>';
+function privacyButton(key,label,withText=false){
+ const visible=isRevealed(key),action=(visible?'Hide ':'Show ')+label;
+ return '<button type="button" class="privacy-eye'+(withText?' privacy-eye-text':'')+'" data-action="privacyValue" data-privacy-key="'+esc(key)+'" aria-label="'+esc(action)+'" title="'+esc(action)+'" aria-pressed="'+visible+'">'+eyeIcon(visible)+(withText?'<span>'+esc(action)+'</span>':'')+'</button>';
+}
+function privateValue(key,label,value,hidden=MASK){
+ return '<span class="privacy-value"><span class="privacy-number'+(isRevealed(key)?'':' is-masked')+'">'+esc(isRevealed(key)?value:hidden)+'</span>'+privacyButton(key,label)+'</span>';
+}
+const pairRevealed=key=>isRevealed(key+':used')&&isRevealed(key+':target');
+const privatePair=(key,label,used,target,firstLabel,secondLabel)=>'<span class="privacy-pair">'+privateValue(key+':used',label+' '+firstLabel,fmt(used))+'<span class="privacy-separator">/</span>'+privateValue(key+':target',label+' '+secondLabel,fmt(target))+'</span>';
+const privacyProgress=(visible,html)=>visible?html:'<div class="progress privacy-progress" aria-label="Progress hidden"></div>';
+function allOverviewRevealed(){const buttons=Array.from($('overview').querySelectorAll('[data-privacy-key]'));return buttons.length>0&&buttons.every(b=>isRevealed(b.dataset.privacyKey));}
+function updatePrivacyMaster(){
+ const button=$('privacyAll'),all=allOverviewRevealed();
+ button.innerHTML=eyeIcon(all)+'<span>'+(all?'Hide all':'Show all')+'</span>';
+ button.setAttribute('aria-label',all?'Hide all overview amounts':'Show all overview amounts');
+ button.setAttribute('aria-pressed',String(all));
+}
+function renderOverviewPrivacy(){
+ renderStats();renderWallets();renderBudgets();renderGoals();renderRecentTransactions();chart();updatePrivacyMaster();
+}
+function togglePrivacy(key){
+ if(privacyOverrides.has(key))privacyOverrides.delete(key);else privacyOverrides.add(key);
+ renderOverviewPrivacy();
+ // Rendering regenerates buttons. Restore keyboard focus to the one just used.
+ const replacement=Array.from(document.querySelectorAll('[data-privacy-key]')).find(b=>b.dataset.privacyKey===key);
+ replacement?.focus({preventScroll:true});
+}
+function togglePrivacyAll(){showAllAmounts=!allOverviewRevealed();privacyOverrides.clear();renderOverviewPrivacy();}
+function resetPrivacy(){showAllAmounts=false;privacyOverrides.clear();renderOverviewPrivacy();}
 const cacheKey=accountCacheKey(account.id);
 let exiting=false;
 const accountFetch=async(path,opts={})=>{
@@ -49,27 +83,28 @@ const storageLabel=id=>id===UNASSIGNED?'Unassigned':storageName(id)+' · '+stora
 const txStorage=t=>t.type==='transfer'?storageLabel(t.fromWalletId)+' → '+storageLabel(t.toWalletId):storageLabel(walletIdOf(t));
 const txCategory=t=>categoryLabel(t.cat,t.otherDetail);
 const sorted=()=>[...state.tx].sort((a,b)=>b.date.localeCompare(a.date));
+const newestRecorded=()=>state.tx.slice().reverse();
 const categories=(list,selected)=>list.map(c=>'<option '+(c===selected?'selected':'')+' value="'+esc(c)+'">'+esc(c)+'</option>').join('');
 const empty=msg=>'<div class="empty-state">'+esc(msg)+'</div>';
 function decor(){return '<div class="decor" aria-hidden="true">'+[10,15,9,22,28,16,33,25,39,30].map(h=>'<i style="height:'+h+'px"></i>').join('')+'</div>'}
 function renderStats(){const inc=total('income'),out=total('expense'),net=inc-out;
-$('stats').innerHTML='<article class="panel stat balance"><div class="statlabel"><span class="glyph">▰</span> Total balance</div><div class="value">'+fmt(balance())+'</div><div class="statnote"><span class="indicator '+(net>=0?'positive':'negative')+'">'+(net>=0?'+':'−')+fmt(Math.abs(net))+'</span> net flow · last 30 days</div></article>'+
-'<article class="panel stat"><div class="statlabel"><span class="glyph">↙</span> Income</div><div class="value positive">'+fmt(inc)+'</div><div class="statnote">Last 30 days</div>'+decor()+'</article>'+
-'<article class="panel stat"><div class="statlabel"><span class="glyph" style="color:var(--red)">↗</span> Expenses</div><div class="value negative">'+fmt(out)+'</div><div class="statnote">Last 30 days</div>'+decor()+'</article>';
+$('stats').innerHTML='<article class="panel stat balance"><div class="statlabel"><span class="glyph">▰</span> Total balance</div><div class="value">'+privateValue('total','total balance',fmt(balance()))+'</div><div class="statnote"><span class="indicator '+(net>=0?'positive':'negative')+'">'+privateValue('net','net flow',(net>=0?'+':'−')+fmt(Math.abs(net)))+'</span> net flow · last 30 days</div></article>'+
+'<article class="panel stat"><div class="statlabel"><span class="glyph">↙</span> Income</div><div class="value positive">'+privateValue('income','income',fmt(inc))+'</div><div class="statnote">Last 30 days</div>'+decor()+'</article>'+
+'<article class="panel stat"><div class="statlabel"><span class="glyph" style="color:var(--red)">↗</span> Expenses</div><div class="value negative">'+privateValue('expenses','expenses',fmt(out))+'</div><div class="statnote">Last 30 days</div>'+decor()+'</article>';
 $('dataNote').textContent=(state.demo?'Sample rupiah data is active. Clear it in Settings to start your own ledger. ':state.tx.length?'Rupiah vault · back up all records in Settings.':'Add your money storage accounts and record your first transaction.');}
 function progress(value,color){return '<div class="progress" style="--color:'+color+'"><i style="width:'+Math.max(0,Math.min(100,value))+'%"></i></div>'}
 function renderBudgets(){const limit=state.budgets.reduce((sum,b)=>sum+b.limit,0),used=state.budgets.reduce((sum,b)=>sum+spent(b),0),pct=limit?used/limit*100:0;
-$('budgetSummary').innerHTML=state.budgets.length?'<div class="budget-total"><strong>'+fmt(used)+'</strong><span class="muted mono">of '+fmt(limit)+'</span></div><div class="muted" style="font-size:12px">'+Math.round(pct)+'% of tracked limits used · 30 days</div><div class="budgettotalbar"><i class="'+(pct>100?'over':'')+'" style="width:'+Math.min(100,pct)+'%"></i></div>'+state.budgets.slice(0,5).map(b=>{const s=spent(b),p=s/b.limit*100,c=cats[b.cat];return '<div class="budget-item '+(p>100?'over':'')+'"><div class="budget-row"><span class="budget-name"><i class="dot" style="--color:'+c.color+'"></i>'+esc(categoryLabel(b.cat,b.otherDetail))+'</span><span class="amount">'+fmt(s)+' / '+fmt(b.limit)+'</span></div>'+progress(p,p>100?'var(--red)':c.color)+'</div>'}).join(''):empty('No budgets yet. Set a spending limit to start.');
+$('budgetSummary').innerHTML=state.budgets.length?'<div class="budget-total"><strong>'+privatePair('budget:total','total budget',used,limit,'used','limit')+'</strong></div><div class="muted" style="font-size:12px">'+(pairRevealed('budget:total')?Math.round(pct)+'% of tracked limits used · 30 days':'Tracked limits · 30 days')+'</div>'+privacyProgress(pairRevealed('budget:total'),'<div class="budgettotalbar"><i class="'+(pct>100?'over':'')+'" style="width:'+Math.min(100,pct)+'%"></i></div>')+state.budgets.slice(0,5).map(b=>{const s=spent(b),p=s/b.limit*100,c=cats[b.cat],key='budget:'+b.id,visible=pairRevealed(key);return '<div class="budget-item '+(visible&&p>100?'over':'')+'"><div class="budget-row"><span class="budget-name"><i class="dot" style="--color:'+c.color+'"></i>'+esc(categoryLabel(b.cat,b.otherDetail))+'</span><span class="amount">'+privatePair(key,'budget '+categoryLabel(b.cat,b.otherDetail),s,b.limit,'used','limit')+'</span></div>'+privacyProgress(visible,progress(p,p>100?'var(--red)':c.color))+'</div>'}).join(''):empty('No budgets yet. Set a spending limit to start.');
 $('budgetCards').innerHTML=state.budgets.length?state.budgets.map(b=>{const s=spent(b),p=s/b.limit*100,c=cats[b.cat],rem=b.limit-s;return '<article class="panel detail-card"><div class="budget-row"><span class="budget-name"><i class="dot" style="--color:'+c.color+'"></i><strong>'+esc(categoryLabel(b.cat,b.otherDetail))+'</strong></span><span class="mono '+(p>100?'negative':'positive')+'">'+Math.round(p)+'%</span></div><div class="value">'+fmt(s)+'</div><p class="muted">of '+fmt(b.limit)+' limit</p>'+progress(p,p>100?'var(--red)':c.color)+'<p class="muted" style="margin-top:10px;color:'+(rem<0?'var(--red)':'var(--muted)')+'">'+fmt(Math.abs(rem))+(rem<0?' over limit':' remaining')+'</p><div class="card-actions"><button class="btn secondary small" data-action="editBudget" data-id="'+b.id+'">Edit limit</button><button class="btn danger small" data-action="deleteBudget" data-id="'+b.id+'">Delete</button></div></article>'}).join(''):empty('No budgets yet. Add a limit to start tracking spending.');}
-function renderGoals(){const item=g=>{const p=g.target?g.saved/g.target*100:0;return '<div class="goal"><div class="goal-top"><strong>'+esc(g.name)+'</strong><span class="percent">'+Math.round(p)+'%</span></div>'+progress(p,'var(--cyan)')+'<div class="goal-bottom"><span>'+fmt(g.saved)+' / '+fmt(g.target)+'</span><button data-action="contribute" data-id="'+g.id+'">＋ Add</button></div></div>'};
+function renderGoals(){const item=g=>{const p=g.target?g.saved/g.target*100:0,key='goal:'+g.id,visible=pairRevealed(key);return '<div class="goal"><div class="goal-top"><strong>'+esc(g.name)+'</strong><span class="percent">'+(visible?Math.round(p)+'%':'••%')+'</span></div>'+privacyProgress(visible,progress(p,'var(--cyan)'))+'<div class="goal-bottom">'+privatePair(key,'savings goal '+g.name,g.saved,g.target,'saved','target')+'<button data-action="contribute" data-id="'+esc(g.id)+'">＋ Add</button></div></div>'};
 $('goalsSummary').innerHTML=state.goals.length?state.goals.slice(0,3).map(item).join(''):empty('Create a savings goal to track your progress.');
 $('goalCards').innerHTML=state.goals.length?state.goals.map(g=>{let p=g.saved/g.target*100;return '<article class="panel detail-card"><div class="budget-row"><strong>'+esc(g.name)+'</strong><span class="mono positive">'+Math.round(p)+'%</span></div><div class="value positive">'+fmt(g.saved)+'</div><p class="muted">Target: '+fmt(g.target)+'</p>'+progress(p,'var(--cyan)')+'<p class="muted" style="margin-top:10px">'+(p>=100?'Target reached!':fmt(g.target-g.saved)+' to go')+'</p><div class="card-actions"><button class="btn small" data-action="contribute" data-id="'+g.id+'">＋ Add savings</button><button class="btn secondary small" data-action="editGoal" data-id="'+g.id+'">Edit</button><button class="btn danger small" data-action="deleteGoal" data-id="'+g.id+'">Delete</button></div></article>'}).join(''):empty('No goals yet. Set your first savings target.');}
-function table(rows,full=false){
+function table(rows,full=false,privateOverview=false){
  if(!rows.length)return empty('No matching transactions.');
  return '<table class="transactions"><thead><tr><th>Transaction</th><th class="cell-cat">Category</th><th class="cell-storage">Storage</th><th>Date</th><th style="text-align:right">Amount</th>'+(full?'<th>Actions</th>':'')+'</tr></thead><tbody>'+rows.map(t=>{
   const c=cats[t.cat]||cats.Other,transfer=t.type==='transfer';
   const party=transfer?'Internal transfer':(t.counterparty?(t.type==='income'?'From: ':'Paid to: ')+t.counterparty:'Source/recipient not specified');
-  return '<tr><td><div class="txn-title"><span class="txn-icon" style="--color:'+c.color+'">'+c.icon+'</span><div class="txn-text"><b>'+esc(t.name)+'</b><span class="txn-party">'+esc(party)+'</span><small class="txn-mobile-meta">'+esc(txCategory(t))+' · '+esc(txStorage(t))+'</small></div></div></td><td class="cell-cat">'+esc(txCategory(t))+'</td><td class="cell-storage">'+esc(txStorage(t))+'</td><td class="muted mono" style="font-size:12px">'+dateDisplay(t.date)+'</td><td class="txn-amount '+(transfer?'transfer-amount':t.type==='income'?'positive':'negative')+'" style="text-align:right">'+(transfer?'⇄ ':t.type==='income'?'+':'−')+fmt(t.amount)+'</td>'+(full?'<td><div class="table-actions"><button class="icon-btn" aria-label="Edit '+esc(t.name)+'" data-action="editTransaction" data-id="'+esc(t.id)+'">✎</button><button class="icon-btn delete" aria-label="Delete '+esc(t.name)+'" data-action="deleteTransaction" data-id="'+esc(t.id)+'">×</button></div></td>':'')+'</tr>';
+  return '<tr><td><div class="txn-title"><span class="txn-icon" style="--color:'+c.color+'">'+c.icon+'</span><div class="txn-text"><b>'+esc(t.name)+'</b><span class="txn-party">'+esc(party)+'</span><small class="txn-mobile-meta">'+esc(txCategory(t))+' · '+esc(txStorage(t))+'</small></div></div></td><td class="cell-cat">'+esc(txCategory(t))+'</td><td class="cell-storage">'+esc(txStorage(t))+'</td><td class="muted mono" style="font-size:12px">'+dateDisplay(t.date)+'</td><td class="txn-amount '+(transfer?'transfer-amount':t.type==='income'?'positive':'negative')+'" style="text-align:right">'+(privateOverview?privateValue('transaction:'+t.id,'amount for '+t.name,(transfer?'⇄ ':t.type==='income'?'+':'−')+fmt(t.amount)):(transfer?'⇄ ':t.type==='income'?'+':'−')+fmt(t.amount))+'</td>'+(full?'<td><div class="table-actions"><button class="icon-btn" aria-label="Edit '+esc(t.name)+'" data-action="editTransaction" data-id="'+esc(t.id)+'">✎</button><button class="icon-btn delete" aria-label="Delete '+esc(t.name)+'" data-action="deleteTransaction" data-id="'+esc(t.id)+'">×</button></div></td>':'')+'</tr>';
  }).join('')+'</tbody></table>';
 }
 function walletOptions(selected,options={}){
@@ -84,13 +119,14 @@ function renderTransactions(){
  $('filterWallet').value=valid?w:'all';w=$('filterWallet').value;
  $('filterOther').hidden=cat!=='Other';
  const other=cat==='Other'?normalizeDetail($('filterOther').value):'';
- let rows=sorted().filter(t=>(typ==='all'||t.type===typ)&&(cat==='all'||t.cat===cat)&&
+ let rows=newestRecorded().filter(t=>(typ==='all'||t.type===typ)&&(cat==='all'||t.cat===cat)&&
   (w==='all'||transactionUsesWallet(t,w))&&(!other||normalizeDetail(t.otherDetail).includes(other))&&
   (!q||normalizeDetail([t.name,txCategory(t),t.counterparty??'',txStorage(t)].join(' ')).includes(q)));
  $('transactionTable').innerHTML=table(rows,true);
  $('resultCount').textContent=rows.length+' result'+(rows.length!==1?'s':'');
- $('recentTransactions').innerHTML=table(sorted().slice(0,5));
+ renderRecentTransactions();
 }
+function renderRecentTransactions(){$('recentTransactions').innerHTML=table(newestRecorded().slice(0,5),false,true);}
 $('filterCategory').innerHTML='<option value="all">All categories</option>'+categories(Object.keys(cats));
 function visibleWallets(){
  const balances=walletBalances(state);
@@ -104,7 +140,7 @@ function renderWallets(){
   const legacy=w.id===UNASSIGNED,c=kinds[w.kind],amount=balances.get(w.id)??0;
   const id=esc(w.id),kind=legacy?'Unassigned':walletKindLabel(w);
   const editable=legacy?'opening':'editWallet';
-  return '<article class="panel wallet-card '+(compact?'wallet-compact':'')+'" style="--wallet-accent:'+c.color+'"><div class="wallet-card-head"><span class="wallet-icon" aria-hidden="true">'+c.icon+'</span><div class="wallet-label"><span class="wallet-kind">'+esc(kind)+'</span><h3>'+esc(w.name)+'</h3></div></div><div class="wallet-amount '+(amount<0?'negative':'')+'">'+fmt(amount)+'</div>'+
+  return '<article class="panel wallet-card '+(compact?'wallet-compact':'')+'" style="--wallet-accent:'+c.color+'"><div class="wallet-card-head"><span class="wallet-icon" aria-hidden="true">'+c.icon+'</span><div class="wallet-label"><span class="wallet-kind">'+esc(kind)+'</span><h3>'+esc(w.name)+'</h3></div></div><div class="wallet-amount '+(amount<0?'negative':'')+'">'+(compact?privateValue('wallet:'+w.id,'balance for '+w.name,fmt(amount)):fmt(amount))+'</div>'+
    (compact?'':'<p class="muted wallet-opening">Opening balance: '+fmt(w.opening)+'</p><div class="card-actions"><button class="btn secondary small" data-action="'+editable+'" data-id="'+id+'">Edit</button><button class="btn subtle small" data-action="walletTransactions" data-id="'+id+'">Activity</button><button class="btn secondary small" data-action="transfer" data-id="'+id+'">Transfer</button>'+(!legacy?'<button class="btn danger small" data-action="deleteWallet" data-id="'+id+'">Delete</button>':'')+'</div>')+'</article>';
  };
  $('walletOverview').innerHTML=summary.slice(0,4).map(w=>card(w,true)).join('');
@@ -112,12 +148,28 @@ function renderWallets(){
  $('walletTotal').textContent=fmt(balance());$('walletCount').textContent=wallets().length+' named storage account'+(wallets().length!==1?'s':'');
  $('walletCards').innerHTML=all.map(w=>card(w)).join('');
 }
-function chart(){if(page!=='overview')return;const c=$('chart'),rect=c.getBoundingClientRect();if(!rect.width)return;const dpr=window.devicePixelRatio||1;c.width=rect.width*dpr;c.height=rect.height*dpr;const ctx=c.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=rect.height;const data=[];for(let i=days-1;i>=0;i--){const date=relativeDate(i);data.push({date,value:totalOpening(state)+state.tx.filter(t=>t.date<=date).reduce((s,t)=>s+signed(t),0)})}const values=data.map(d=>d.value),lo=Math.min(...values),hi=Math.max(...values),span=Math.max(hi-lo,Math.abs(hi)*.07,1),min=lo-span*.15,max=hi+span*.15;const left=76,right=w-10,top=9,bottom=h-28;const X=i=>left+(right-left)*i/(data.length-1),Y=v=>bottom-(v-min)/(max-min)*(bottom-top);ctx.font='11px Consolas, monospace';ctx.textBaseline='middle';ctx.lineWidth=1;
+function chart(){
+ if(page!=='overview')return;
+ const c=$('chart'),data=[];
+ for(let i=days-1;i>=0;i--){const date=relativeDate(i);data.push({date,value:totalOpening(state)+state.tx.filter(t=>t.date<=date).reduce((s,t)=>s+signed(t),0)});}
+ const start=totalOpening(state)+state.tx.filter(t=>t.date<data[0].date).reduce((s,t)=>s+signed(t),0),change=data.at(-1).value-start;
+ $('chartBalance').innerHTML=privateValue('chart:balance','closing balance',fmt(data.at(-1).value));
+ $('chartChange').innerHTML=privateValue('chart:change','balance change',(change>=0?'+':'−')+fmt(Math.abs(change)))+' / '+days+' days';
+ $('chartChange').className='mono '+(change>=0?'positive':'negative');
+ $('chartPeriod').textContent=dateDisplay(data[0].date)+' — '+dateDisplay(data.at(-1).date);
+ const visible=isRevealed('chart:plot');
+ $('chartPrivacy').innerHTML=privacyButton('chart:plot','chart',true);
+ $('chartHidden').hidden=visible;c.hidden=!visible;
+ if(!visible){c.width=0;c.height=0;c.setAttribute('aria-label','Balance history hidden');return;}
+ c.setAttribute('aria-label','Closing balance from '+dateDisplay(data[0].date)+' to '+dateDisplay(data.at(-1).date)+', ending at '+fmt(data.at(-1).value));
+ const rect=c.getBoundingClientRect();if(!rect.width||!rect.height)return;
+ const dpr=window.devicePixelRatio||1;c.width=rect.width*dpr;c.height=rect.height*dpr;
+ const ctx=c.getContext('2d');ctx.scale(dpr,dpr);const w=rect.width,h=rect.height;const values=data.map(d=>d.value),lo=Math.min(...values),hi=Math.max(...values),span=Math.max(hi-lo,Math.abs(hi)*.07,1),min=lo-span*.15,max=hi+span*.15;const left=76,right=w-10,top=9,bottom=h-28;const X=i=>left+(right-left)*i/(data.length-1),Y=v=>bottom-(v-min)/(max-min)*(bottom-top);ctx.font='11px Consolas, monospace';ctx.textBaseline='middle';ctx.lineWidth=1;
 for(let i=0;i<5;i++){const v=min+(max-min)*i/4,y=Y(v);ctx.strokeStyle='#263b4a';ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#9aafc2';ctx.textAlign='right';ctx.fillText(compact(v),left-9,y)}
 let labels=days===7?4:5;for(let i=0;i<labels;i++){const idx=Math.round((data.length-1)*i/(labels-1)),x=X(idx);ctx.fillStyle='#9aafc2';ctx.textAlign=i===0?'left':i===labels-1?'right':'center';ctx.fillText(dateDisplay(data[idx].date),x,h-9)}
 const gradient=ctx.createLinearGradient(0,top,0,bottom);gradient.addColorStop(0,'rgba(0,229,247,.27)');gradient.addColorStop(1,'rgba(0,229,247,0)');ctx.beginPath();ctx.moveTo(X(0),Y(data[0].value));data.forEach((p,i)=>ctx.lineTo(X(i),Y(p.value)));ctx.lineTo(right,bottom);ctx.lineTo(left,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
-ctx.beginPath();data.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.value)):ctx.moveTo(X(i),Y(p.value)));ctx.lineWidth=2.3;ctx.strokeStyle='#00e5f7';ctx.shadowBlur=10;ctx.shadowColor='#00e5f766';ctx.stroke();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(X(data.length-1),Y(data.at(-1).value),4,0,Math.PI*2);ctx.fillStyle='#ff36b6';ctx.fill();const start=totalOpening(state)+state.tx.filter(t=>t.date<data[0].date).reduce((s,t)=>s+signed(t),0),change=data.at(-1).value-start;
-$('chartBalance').textContent=fmt(data.at(-1).value);$('chartChange').textContent=(change>=0?'+':'−')+fmt(Math.abs(change))+' / '+days+' days';$('chartChange').className='mono '+(change>=0?'positive':'negative');$('chartPeriod').textContent=dateDisplay(data[0].date)+' — '+dateDisplay(data.at(-1).date);c.setAttribute('aria-label','Closing balance from '+dateDisplay(data[0].date)+' to '+dateDisplay(data.at(-1).date)+', ending at '+fmt(data.at(-1).value));}
+ctx.beginPath();data.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.value)):ctx.moveTo(X(i),Y(p.value)));ctx.lineWidth=2.3;ctx.strokeStyle='#00e5f7';ctx.shadowBlur=10;ctx.shadowColor='#00e5f766';ctx.stroke();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(X(data.length-1),Y(data.at(-1).value),4,0,Math.PI*2);ctx.fillStyle='#ff36b6';ctx.fill();}
+
 function reportRows(){return sorted().filter(t=>t.date.startsWith($('reportMonth').value+'-'))}
 function renderReports(){
   const rows=reportRows(),inc=rows.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0),out=rows.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0),net=inc-out;
@@ -134,8 +186,8 @@ function renderReports(){
   $('reportWallets').innerHTML=used.length?used.map(([id,value])=>'<div class="report-wallet-line"><span>'+esc(storageLabel(id))+'</span><span class="mono '+(value<0?'negative':'positive')+'">'+(value>0?'+':'')+fmt(value)+'</span></div>').join(''):empty('No storage movements this month.');
   $('reportTransactions').innerHTML=table(rows);
 }
-function render(){renderStats();renderWallets();renderBudgets();renderGoals();renderTransactions();renderReports();$('openingButton').textContent=fmt(state.opening)+' · Edit';chart()}
-function navigate(name){page=name;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===name));document.querySelectorAll('.navbutton').forEach(e=>{e.classList.toggle('active',e.dataset.page===name);e.setAttribute('aria-current',e.dataset.page===name?'page':'false')});$('crumb').textContent=name.toUpperCase();const active=document.querySelector('.navbutton.active');if(active&&window.innerWidth<=680){const nav=active.closest('.nav');if(nav)nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2;}window.scrollTo(0,0);if(name==='overview')requestAnimationFrame(chart)}
+function render(){renderStats();renderWallets();renderBudgets();renderGoals();renderTransactions();renderReports();$('openingButton').textContent=fmt(state.opening)+' · Edit';chart();updatePrivacyMaster()}
+function navigate(name){if(page==='overview'&&name!=='overview')resetPrivacy();page=name;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===name));document.querySelectorAll('.navbutton').forEach(e=>{e.classList.toggle('active',e.dataset.page===name);e.setAttribute('aria-current',e.dataset.page===name?'page':'false')});$('crumb').textContent=name.toUpperCase();const active=document.querySelector('.navbutton.active');if(active&&window.innerWidth<=680){const nav=active.closest('.nav');if(nav)nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2;}window.scrollTo(0,0);if(name==='overview')requestAnimationFrame(chart)}
 let toastTimer;function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2600)}
 let lastFocus=null;function modal(title,body,onSubmit){lastFocus=document.activeElement;$('modalTitle').textContent=title;$('modalForm').innerHTML=body;$('modalBackdrop').classList.add('open');document.body.style.overflow='hidden';$('modalForm').onsubmit=e=>{e.preventDefault();const data=new FormData(e.currentTarget);onSubmit({get:key=>data.get(financeFieldName(key))??data.get(key)})};requestAnimationFrame(()=>($('modalForm').querySelector('input,select,button')||$('modalClose')).focus())}
 function closeModal(){$('modalBackdrop').classList.remove('open');document.body.style.overflow='';lastFocus?.focus();lastFocus=null}
@@ -318,7 +370,7 @@ async function verifyIdentity(){
     }
   }catch{/* Offline edits can continue in the already authenticated tab. */}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.page)return navigate(b.dataset.page);if(b.dataset.nav)return navigate(b.dataset.nav);if(b.dataset.days){days=Number(b.dataset.days);document.querySelectorAll('.range').forEach(x=>x.classList.toggle('active',x===b));return chart()}let id=b.dataset.id;const a=b.dataset.action;if(!a)return;switch(a){case 'cancel':closeModal();break;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.page)return navigate(b.dataset.page);if(b.dataset.nav)return navigate(b.dataset.nav);if(b.dataset.days){days=Number(b.dataset.days);document.querySelectorAll('.range').forEach(x=>x.classList.toggle('active',x===b));return chart()}let id=b.dataset.id;const a=b.dataset.action;if(!a)return;switch(a){case 'privacyAll':togglePrivacyAll();break;case 'privacyValue':if(b.dataset.privacyKey)togglePrivacy(b.dataset.privacyKey);break;case 'cancel':closeModal();break;
 case 'syncNow':void sync.cycle();break;case 'signout':void signOut();break;case 'rotateRecovery':rotateRecovery();break;case 'exportReport':downloadCSV(reportRows(),'report-'+$('reportMonth').value);break;
 case 'backup':downloadBackup();break;
 case 'restore':$('backupInput').click();break;
