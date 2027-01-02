@@ -16,7 +16,7 @@ function showMode(next){
   $('usernameHint').hidden=mode!=='register';
   $('authPasswordHint').hidden=mode==='login';
   $('authPasswordLabel').textContent=mode==='recover'?'New password':'Password';
-  $('authPassword').minLength=mode==='login'?1:15;$('authPassword').autocomplete=mode==='login'?'current-password':'new-password';
+  $('authPassword').minLength=mode==='login'?1:10;$('authPassword').autocomplete=mode==='login'?'current-password':'new-password';
   $('recoverLink').hidden=mode!=='login';$('returnLogin').hidden=mode!=='recover';
   document.querySelectorAll('[data-auth-mode].auth-tab').forEach(b=>b.classList.toggle('active',b.dataset.authMode===mode));
   $('authPassword').value='';$('authConfirm').value='';$('authRecoveryCode').value='';$('authMessage').textContent='';
