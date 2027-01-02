@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { validateState, validToken, MAX_BYTES, emptyState } from '../public/schema.js';
+import { validateState, validToken, MAX_BYTES, emptyState, VAULT_VERSION } from '../public/schema.js';
 
 const ITERATIONS=600000, SESSION_SECONDS=60*60*24*14;
 const COOKIE='__Host-zf_session';
@@ -183,6 +183,8 @@ async function vaultRoute(request,env,url){
   }
   if(request.method!=='PUT')return json({error:'Method not allowed.'},405);
   const rejected=guard(request,url);if(rejected)return rejected;
+  // Prevent old cached tabs from overwriting details they cannot understand. Their local drafts remain intact.
+  if(request.headers.get('X-ZF-Vault-Version')!==VAULT_VERSION)return json({error:'ZainiFinance has been updated. Refresh this page before syncing your changes.'},426);
   const parsed=await parseJson(request,MAX_BYTES+2048);if(parsed.response)return parsed.response;
   const payload=parsed.data;
   if(!Number.isSafeInteger(payload.revision)||payload.revision<0||!validToken(payload.token)||!validateState(payload.state))return json({error:'Invalid rupiah vault records or capacity exceeded.'},400);

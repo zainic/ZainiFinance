@@ -1,4 +1,4 @@
-import {emptyState,validateState,validToken} from './schema.js';
+import {emptyState,validateState,validToken,VAULT_VERSION} from './schema.js';
 
 export const CACHE_KEY='zainifinance-account-v2';
 export const accountCacheKey=id=>CACHE_KEY+':'+id;
@@ -40,7 +40,7 @@ export function createVaultSync({storage,cacheKey=CACHE_KEY,fetcher=globalThis.f
     const timer=setTimeout(()=>controller.abort(),10000);
     try{
       const res=await fetcher('/api/vault',{method,credentials:'same-origin',cache:'no-store',signal:controller.signal,
-        ...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+        ...(body?{headers:{'Content-Type':'application/json','X-ZF-Vault-Version':VAULT_VERSION},body:JSON.stringify(body)}:{})});
       if(res.status===401)throw Error('Sign in again to sync.');
       let data;try{data=await res.json()}catch{throw Error('Cloud endpoint unavailable. Check your Worker deployment.');}
       if(!res.ok&&res.status!==409)throw Error(typeof data.error==='string'?data.error:'Cloud sync unavailable.');
