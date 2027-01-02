@@ -17,5 +17,12 @@ database_name = "zainifinance-users-db"
 database_id = "b07c2fd4-c98f-4e35-9a36-248cc81c484d"
 migrations_dir = "migrations"
 
+[previews.vars]
+REGISTRATION_OPEN = "true"
+
+[[previews.d1_databases]]
+binding = "VAULT_DB"
+database_id = "b07c2fd4-c98f-4e35-9a36-248cc81c484d"
+
 [triggers]
 crons = ["0 3 * * *"]
