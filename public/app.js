@@ -318,7 +318,26 @@ case 'restore':$('backupInput').click();break;
 case 'resolveCloud':confirmAction('Use cloud records','Discard unsynced local changes and load the cloud version? Download a local backup first if you need those edits.',()=>{sync.resolve('cloud');closeModal();toast('Cloud records loaded')});break;
 case 'resolveLocal':confirmAction('Keep local records','Replace the newer cloud version with this device’s local records? This will be uploaded as a new revision.',()=>{sync.resolve('local');closeModal();toast('Local records queued for upload')});break;
 case 'export':downloadCSV();break;case 'addWallet':walletForm();break;case 'editWallet':{const w=wallets().find(x=>x.id===id);if(w)walletForm(w);break;}case 'deleteWallet':deleteWallet(id);break;case 'transfer':transferForm(null,id);break;case 'walletTransactions':$('search').value='';$('filterType').value='all';$('filterCategory').value='all';$('filterOther').value='';$('filterWallet').value=id;renderTransactions();navigate('transactions');break;case 'editTransaction':transactionForm(state.tx.find(t=>t.id===id));break;case 'deleteTransaction':confirmAction('Delete transaction','Remove this transaction permanently?',()=>{state.tx=state.tx.filter(t=>t.id!==id);commit('Transaction deleted')});break;case 'addBudget':budgetForm();break;case 'editBudget':budgetForm(state.budgets.find(x=>x.id===id));break;case 'deleteBudget':confirmAction('Delete budget','Remove this budget? Your transactions will not be affected.',()=>{state.budgets=state.budgets.filter(x=>x.id!==id);commit('Budget deleted')});break;case 'addGoal':goalForm();break;case 'editGoal':goalForm(state.goals.find(x=>x.id===id));break;case 'contribute':contribution(state.goals.find(x=>x.id===id));break;case 'deleteGoal':confirmAction('Delete goal','Remove this savings goal?',()=>{state.goals=state.goals.filter(x=>x.id!==id);commit('Goal deleted')});break;case 'opening':modal('Unassigned opening balance',field('Opening balance (Rp)','opening','number',state.opening,'step="1" max="999999999999" min="-999999999999"')+'<p class="muted form-note">This is the original amount not assigned to named storage. Move recorded money with a transfer; do not enter it again as a new opening balance.</p>'+actionsHtml(),d=>{state.opening=Number(d.get('opening'));commit('Opening balance updated')});break;case 'clear':confirmAction('Clear all data','This removes every record from the vault and syncs the empty vault to the cloud. Back up your records first.',()=>{state=emptyState();commit('Workspace cleared')});break;case 'demo':confirmAction('Load sample data','Replace your current records with fictional demonstration data?',()=>{state=demo();commit('Sample data loaded')});break;}});
-$('newTransaction').onclick=()=>transactionForm();$('modalClose').onclick=closeModal;$('modalBackdrop').onclick=e=>{if(e.target===$('modalBackdrop'))closeModal()};document.addEventListener('keydown',e=>{if(!$('modalBackdrop').classList.contains('open'))return;if(e.key==='Escape')closeModal();if(e.key==='Tab'){const focusable=[...$('modalBackdrop').querySelectorAll('button,input,select')].filter(el=>!el.disabled&&!el.closest('[hidden]'));if(e.shiftKey&&document.activeElement===focusable[0]){e.preventDefault();focusable.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===focusable.at(-1)){e.preventDefault();focusable[0].focus()}}});
+$('newTransaction').onclick=()=>transactionForm();
+$('modalClose').onclick=closeModal;
+// Keep unfinished forms open. Only explicit X/Cancel or completed actions dismiss the dialog.
+// A pointer-down on the backdrop must not steal focus from a field inside the dialog.
+$('modalBackdrop').addEventListener('pointerdown',e=>{
+  if(e.target===$('modalBackdrop'))e.preventDefault();
+});
+document.addEventListener('keydown',e=>{
+  const backdrop=$('modalBackdrop');
+  if(!backdrop.classList.contains('open')||e.key!=='Tab')return;
+  const focusable=[...backdrop.querySelectorAll('button,input,select')].filter(el=>!el.disabled&&!el.closest('[hidden]'));
+  if(!focusable.length)return;
+  if(!focusable.includes(document.activeElement)){
+    e.preventDefault();(e.shiftKey?focusable.at(-1):focusable[0]).focus();
+  }else if(e.shiftKey&&document.activeElement===focusable[0]){
+    e.preventDefault();focusable.at(-1).focus();
+  }else if(!e.shiftKey&&document.activeElement===focusable.at(-1)){
+    e.preventDefault();focusable[0].focus();
+  }
+});
 ['search','filterType','filterCategory','filterWallet','filterOther'].forEach(id=>$(id).addEventListener(id==='search'||id==='filterOther'?'input':'change',renderTransactions));
 $('clock').textContent=new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase();window.addEventListener('resize',chart);
 window.addEventListener('online',()=>void sync.cycle());
