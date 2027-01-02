@@ -137,11 +137,18 @@ function renderReports(){
 function render(){renderStats();renderWallets();renderBudgets();renderGoals();renderTransactions();renderReports();$('openingButton').textContent=fmt(state.opening)+' · Edit';chart()}
 function navigate(name){page=name;document.querySelectorAll('.page').forEach(e=>e.classList.toggle('active',e.id===name));document.querySelectorAll('.navbutton').forEach(e=>{e.classList.toggle('active',e.dataset.page===name);e.setAttribute('aria-current',e.dataset.page===name?'page':'false')});$('crumb').textContent=name.toUpperCase();const active=document.querySelector('.navbutton.active');if(active&&window.innerWidth<=680){const nav=active.closest('.nav');if(nav)nav.scrollLeft=active.offsetLeft-nav.offsetLeft-(nav.clientWidth-active.offsetWidth)/2;}window.scrollTo(0,0);if(name==='overview')requestAnimationFrame(chart)}
 let toastTimer;function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2600)}
-let lastFocus=null;function modal(title,body,onSubmit){lastFocus=document.activeElement;$('modalTitle').textContent=title;$('modalForm').innerHTML=body;$('modalBackdrop').classList.add('open');document.body.style.overflow='hidden';$('modalForm').onsubmit=e=>{e.preventDefault();onSubmit(new FormData(e.currentTarget))};requestAnimationFrame(()=>($('modalForm').querySelector('input,select,button')||$('modalClose')).focus())}
+let lastFocus=null;function modal(title,body,onSubmit){lastFocus=document.activeElement;$('modalTitle').textContent=title;$('modalForm').innerHTML=body;$('modalBackdrop').classList.add('open');document.body.style.overflow='hidden';$('modalForm').onsubmit=e=>{e.preventDefault();const data=new FormData(e.currentTarget);onSubmit({get:key=>data.get(financeFieldName(key))??data.get(key)})};requestAnimationFrame(()=>($('modalForm').querySelector('input,select,button')||$('modalClose')).focus())}
 function closeModal(){$('modalBackdrop').classList.remove('open');document.body.style.overflow='';lastFocus?.focus();lastFocus=null}
 function commit(message){if(!save())return;closeModal();render();toast(message)}
 const actionsHtml=(label='Save')=>'<div class="modal-actions"><button type="button" class="btn secondary" data-action="cancel">Cancel</button><button class="btn" type="submit">'+esc(label)+'</button></div>';
-const field=(label,name,type,value,extra='')=>'<div class="field"><label for="form-'+name+'">'+esc(label)+'</label><input name="'+name+'" id="form-'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+' required></div>';
+// Distinguish private ledger inputs from browser contact/address-profile fields.
+const financeFieldAlias=key=>({name:'entry-label',walletName:'storage-label',inlineWalletName:'new-storage-label',counterparty:'payment-reference'}[key]??key);
+const financeFieldName=key=>'zf-ledger-'+financeFieldAlias(key);
+const field=(label,name,type,value,extra='')=>{
+ const id='form-'+(name==='counterparty'?name:financeFieldAlias(name));
+ const privateField=type!=='password';
+ return '<div class="field"><label for="'+id+'">'+esc(label)+'</label><input name="'+(privateField?financeFieldName(name):name)+'" id="'+id+'" type="'+type+'" value="'+esc(value??'')+'" '+(privateField?'autocomplete="off" autocapitalize="off" spellcheck="false" ':'')+extra+' required></div>';
+};
 function toggleGroup(id,show){
  const el=$(id);el.hidden=!show;
  el.querySelectorAll('input,select,button').forEach(control=>control.disabled=!show);
@@ -151,7 +158,7 @@ function categoryDetailFields(existing){
 }
 function updateOtherCategory(){toggleGroup('otherCategoryField',$('form-cat').value==='Other');}
 function storageFields(prefix,existing){
- return '<div class="field"><label for="form-'+prefix+'Kind">Storage type</label><select name="'+prefix+'Kind" id="form-'+prefix+'Kind" required>'+categories(WALLET_KINDS,existing?.kind||'Bank')+'</select></div>'+
+ return '<div class="field"><label for="form-'+prefix+'Kind">Storage type</label><select name="'+prefix+'Kind" id="form-'+prefix+'Kind" autocomplete="off" required>'+categories(WALLET_KINDS,existing?.kind||'Bank')+'</select></div>'+
  '<div id="'+prefix+'KindDetailGroup" hidden>'+field('Other storage type',prefix+'KindDetail','text',existing?.kindDetail,'maxlength="80" placeholder="e.g. Travel money pouch"')+'</div>'+
  field('Storage name',prefix+'Name','text',existing?.name,'maxlength="80" placeholder="e.g. BCA savings, GoPay, cash wallet"');
 }
@@ -190,8 +197,8 @@ function transferForm(existing,from){
  const target=existing?.toWalletId??'';
  modal(existing?'Edit transfer':'Transfer between storage accounts',
  '<p class="muted form-note">Transfers move money between your own storage accounts without changing total income, expenses or balance.</p>'+
- '<div class="field"><label for="form-from">From storage</label><select id="form-from" name="from" required>'+walletOptions(source)+'</select></div>'+
- '<div class="field"><label for="form-to">To storage</label><select id="form-to" name="to" required>'+walletOptions(target,{placeholder:true,exclude:source})+'</select></div>'+
+ '<div class="field"><label for="form-from">From storage</label><select id="form-from" name="from" autocomplete="off" required>'+walletOptions(source)+'</select></div>'+
+ '<div class="field"><label for="form-to">To storage</label><select id="form-to" name="to" autocomplete="off" required>'+walletOptions(target,{placeholder:true,exclude:source})+'</select></div>'+
  field('Description','name','text',existing?.name??'Transfer','maxlength="80"')+
  '<div class="modal-row">'+field('Amount (Rp)','amount','number',existing?.amount,'min="1" max="999999999999" step="1"')+field('Date','date','date',existing?.date||relativeDate(0),'max="'+relativeDate(0)+'"')+'</div>'+actionsHtml(existing?'Save changes':'Record transfer'),d=>{
   const row={id:existing?.id??uid(),type:'transfer',cat:'Transfer',fromWalletId:d.get('from'),toWalletId:d.get('to'),name:String(d.get('name')??'').trim(),amount:Number(d.get('amount')),date:d.get('date')};
@@ -209,9 +216,9 @@ function transactionForm(existing){
  '<div class="type-select"><button type="button" data-type="expense" class="'+(type==='expense'?'active':'')+'" aria-pressed="'+String(type==='expense')+'">Expense</button><button type="button" data-type="income" class="'+(type==='income'?'active':'')+'" aria-pressed="'+String(type==='income')+'">Income</button></div>'+
  field('Description','name','text',existing?.name,'maxlength="80" placeholder="e.g. Groceries"')+
  '<div class="modal-row">'+field('Amount (Rp)','amount','number',existing?.amount,'step="1" min="1" max="999999999999" placeholder="0"')+field('Date','date','date',existing?.date||relativeDate(0),'max="'+relativeDate(0)+'"')+'</div>'+
- '<div class="field"><label for="form-cat">Category</label><select id="form-cat" name="cat" required>'+categories(type==='income'?incCats:expCats,existing?.cat)+'</select></div>'+categoryDetailFields(existing)+
+ '<div class="field"><label for="form-cat">Category</label><select id="form-cat" name="cat" autocomplete="off" required>'+categories(type==='income'?incCats:expCats,existing?.cat)+'</select></div>'+categoryDetailFields(existing)+
  field(type==='income'?'Received from':'Paid to / used at','counterparty','text',existing?.counterparty,'maxlength="80" placeholder="e.g. Employer, shop, person or purpose"')+
- '<div class="field"><label id="storageFieldLabel" for="form-walletId">'+(type==='income'?'Deposited into':'Paid from')+'</label><select id="form-walletId" name="walletId" required>'+walletOptions(selectedWallet,{placeholder:true,addNew:true})+'</select></div>'+
+ '<div class="field"><label id="storageFieldLabel" for="form-walletId">'+(type==='income'?'Deposited into':'Paid from')+'</label><select id="form-walletId" name="walletId" autocomplete="off" required>'+walletOptions(selectedWallet,{placeholder:true,addNew:true})+'</select></div>'+
  '<div id="newStorageFields" class="inline-storage" hidden>'+storageFields('inlineWallet')+'<p class="muted form-note">New storage starts at Rp 0. This transaction will be applied to it.</p></div>'+
  actionsHtml(existing?'Save changes':'Add transaction'),d=>{
   const row={id:existing?.id||uid(),type,name:String(d.get('name')??'').trim(),amount:Number(d.get('amount')),cat:d.get('cat'),date:d.get('date'),counterparty:String(d.get('counterparty')??'').trim(),walletId:d.get('walletId')};
@@ -238,7 +245,7 @@ function transactionForm(existing){
 function budgetForm(existing){
  if(!existing&&state.budgets.length>=MAX_BUDGETS)return toast('Budget limit reached.');
  const available=expCats.filter(c=>c==='Other'||!state.budgets.some(b=>b.cat===c&&b.id!==existing?.id));
- modal(existing?'Edit budget':'New budget','<div class="field"><label for="form-cat">Category</label><select id="form-cat" name="cat" required>'+categories(available,existing?.cat)+'</select></div>'+categoryDetailFields(existing)+field('30-day limit (Rp)','limit','number',existing?.limit,'min="1" max="999999999999" step="1"')+
+ modal(existing?'Edit budget':'New budget','<div class="field"><label for="form-cat">Category</label><select id="form-cat" name="cat" autocomplete="off" required>'+categories(available,existing?.cat)+'</select></div>'+categoryDetailFields(existing)+field('30-day limit (Rp)','limit','number',existing?.limit,'min="1" max="999999999999" step="1"')+
  '<p class="muted form-note">For Other, use the same detail as in your expenses. Matching ignores capitalization.</p>'+actionsHtml(),d=>{
   const row={id:existing?.id||uid(),cat:d.get('cat'),limit:Number(d.get('limit'))};
   if(row.cat==='Other')row.otherDetail=String(d.get('otherDetail')??'').trim();
