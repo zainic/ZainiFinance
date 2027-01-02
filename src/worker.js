@@ -1,8 +1,9 @@
-import { randomBytes, randomUUID, createHash, createHmac, pbkdf2, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { randomBytes, randomUUID, createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { pbkdf2Async } from '@noble/hashes/pbkdf2.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { validateState, validToken, MAX_BYTES, emptyState } from '../public/schema.js';
 
-const PBKDF2=promisify(pbkdf2), ITERATIONS=600000, SESSION_SECONDS=60*60*24*14;
+const ITERATIONS=600000, SESSION_SECONDS=60*60*24*14;
 const COOKIE='__Host-zf_session';
 const COMMON={
   'Cache-Control':'no-store',
@@ -18,7 +19,7 @@ const sha=v=>createHash('sha256').update(v).digest('hex');
 const secretHash=(v,pepper)=>createHmac('sha256',pepper).update(v).digest('hex');
 const validUsername=v=>typeof v==='string'&&/^[a-z0-9_]{3,30}$/.test(v);
 const usernameOf=v=>typeof v==='string'?v.trim().toLowerCase():'';
-const validPassword=v=>typeof v==='string'&&[...v].length>=15&&[...v].length<=128&&Buffer.byteLength(v)<=512;
+const validPassword=v=>typeof v==='string'&&[...v].length>=10&&[...v].length<=128&&Buffer.byteLength(v)<=512;
 const validName=v=>typeof v==='string'&&v.trim().length>=1&&v.trim().length<=50&&!/[\u0000-\u001f\u007f]/.test(v);
 const account=u=>({id:u.id,username:u.username,displayName:u.display_name});
 const sessionCookie=token=>COOKIE+'='+token+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+SESSION_SECONDS;
@@ -30,7 +31,10 @@ const rawSession=request=>{
 };
 async function passwordHash(password,salt,pepper){
   const pre=createHmac('sha256',pepper).update(password,'utf8').digest();
-  return (await PBKDF2(pre,Buffer.from(salt,'hex'),ITERATIONS,32,'sha256')).toString('hex');
+  // The native workerd PBKDF2 implementation may reject more than 100,000 iterations.
+  // Noble derives exactly the same bytes without reducing the work factor.
+  const derived=await pbkdf2Async(sha256,pre,Buffer.from(salt,'hex'),{c:ITERATIONS,dkLen:32});
+  return Buffer.from(derived).toString('hex');
 }
 const equalsHash=(a,b)=>typeof a==='string'&&typeof b==='string'&&a.length===64&&b.length===64&&timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
 const getSession=async(request,db)=>{
@@ -126,7 +130,7 @@ async function authRoute(request,env,url){
   if(!validUsername(username)||typeof password!=='string'||password.length>512)return json({error:'Enter a valid username and password.'},400);
   const kind=path.split('/').at(-1);
   if(kind==='register'&&env.REGISTRATION_OPEN==='false')return json({error:'New registrations are currently closed.'},403);
-  if(kind!=='login'&&!validPassword(password))return json({error:'Choose a password of 15–128 characters.'},400);
+  if(kind!=='login'&&!validPassword(password))return json({error:'Choose a password of 10–128 characters.'},400);
   if(!await allowedAuth(db,env,request,kind,username))return json({error:'Too many attempts. Try again later.'},429,{'Retry-After':'600'});
   if(kind==='register'){
     if(!validName(payload.displayName))return json({error:'Enter a display name (1–50 characters).'},400);
@@ -201,7 +205,16 @@ export default {
         if(path.startsWith('/api/auth/'))return await authRoute(request,env,url);
         if(path==='/api/vault')return await vaultRoute(request,env,url);
         return json({error:'Not found.'},404);
-      }catch{return json({error:'Service temporarily unavailable. Try again later.'},503);}
+      }catch(error){
+        // Report only a bounded error category to operator logs; never emit request bodies,
+        // user records, passwords, authentication secrets, or raw database errors.
+        const detail=String(error?.message||'');
+        const category=/no such table|no such column/i.test(detail)?'D1_SCHEMA_MISSING':
+          /D1_ERROR|D1_EXEC_ERROR|database unavailable|database is locked/i.test(detail)?'D1_QUERY_FAILED':
+          /pbkdf2|crypto|hash/i.test(detail)?'HASHING_FAILED':'API_INTERNAL_ERROR';
+        console.error('ZainiFinance API failure', {route:path,category});
+        return json({error:'Service temporarily unavailable. Try again later.'},503);
+      }
     }
     if(request.method!=='GET'&&request.method!=='HEAD')return plain('Method not allowed',405);
     try{

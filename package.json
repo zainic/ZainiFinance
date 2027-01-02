@@ -1,6 +1,6 @@
 {
   "name": "zainifinance-multiuser",
-  "version": "2.1.0",
+  "version": "2.1.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,5 +10,8 @@
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.1"
   }
 }
