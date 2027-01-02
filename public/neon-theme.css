@@ -603,3 +603,37 @@ input:focus,select:focus{border-color:var(--cyan)}
 #overview .privacy-pair{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;max-width:100%;}
 #overview .privacy-separator{color:var(--muted);font-weight:400;}
 #overview .goal-bottom .privacy-pair{flex:1;min-width:0;}
+
+/* Installable mobile app, preserving the existing ZainiFinance neon interface. */
+.pwa-login{margin-top:18px;padding-top:17px;border-top:1px solid #2c4555;}
+.pwa-install-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;color:var(--cyan);border-color:#2d6577;background:#102631;}
+.pwa-install-btn:hover{border-color:var(--cyan);background:#173743;}
+.pwa-install-btn svg{display:block;flex-shrink:0;}
+.pwa-login .pwa-install-btn{width:100%;min-height:44px;}
+.pwa-help{margin-top:11px!important;padding:12px!important;background:#0c1b27;border-left:2px solid #00c8df;color:#b7cedc!important;font-size:13px!important;line-height:1.6!important;overflow-wrap:anywhere;}
+.pwa-settings>div{min-width:0;}
+.pwa-settings .pwa-install-btn{flex-shrink:0;}
+[data-pwa-entry][hidden],[data-pwa-installed][hidden],.pwa-help[hidden]{display:none!important;}
+@media(max-width:680px){
+  .auth-shell{padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+  .topbar{padding-top:env(safe-area-inset-top,0px);padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));min-height:calc(61px + env(safe-area-inset-top,0px));}
+  .content{padding-left:max(13px,env(safe-area-inset-left,0px));padding-right:max(13px,env(safe-area-inset-right,0px));}
+  .sidebar{height:calc(70px + env(safe-area-inset-bottom,0px));padding:5px max(4px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));}
+  .shell{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px));}
+  .toast{bottom:calc(80px + env(safe-area-inset-bottom,0px));}
+  .modal-backdrop{padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));}
+  .modal{max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overscroll-behavior:contain;}
+  .auth-form input,.modal input,.modal select,.toolbar input,.toolbar select,#reportMonth{font-size:16px;}
+  .modal-actions .btn,.pwa-install-btn{min-height:44px;}
+  .pwa-settings{flex-wrap:wrap;}
+}
+@media(display-mode:standalone){
+  html,body{background-color:#080f17;}
+  .shell,.auth-shell{min-height:100vh;min-height:100dvh;}
+}
+@media(max-width:680px){.topbar #newTransaction{min-height:42px;}}
+@media(display-mode:standalone) and (min-width:681px){
+  body{padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);}
+  .shell,.auth-shell{min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}
+  .sidebar{top:env(safe-area-inset-top,0px);height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));}
+}
