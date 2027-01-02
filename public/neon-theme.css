@@ -359,3 +359,90 @@ input:focus,select:focus{border-color:var(--cyan)}
   .section-title{font-size:16px;}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important;}}
+
+/* Money storage and custom transaction details — Neon Edition extension. */
+.storage-overview{margin:0 0 19px;}
+.storage-overview>.panel-header{margin:0 0 10px;}
+.wallet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,258px),1fr));gap:14px;}
+.wallet-overview-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:11px;}
+.wallet-card{
+  padding:19px;min-width:0;border-top-color:color-mix(in srgb,var(--wallet-accent) 58%,#2b4051);
+  background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--wallet-accent) 9%,transparent),transparent 60%),linear-gradient(145deg,#132532,#0e1b27);
+}
+.wallet-card:after{background:var(--wallet-accent);}
+.wallet-compact{padding:14px;}
+.wallet-card-head{display:flex;align-items:center;gap:11px;min-width:0;margin-bottom:17px;}
+.wallet-compact .wallet-card-head{gap:8px;margin-bottom:13px;}
+.wallet-icon{width:38px;height:38px;display:grid;place-items:center;flex-shrink:0;color:var(--wallet-accent);border:1px solid color-mix(in srgb,var(--wallet-accent) 43%,#2b4051);background:color-mix(in srgb,var(--wallet-accent) 9%,transparent);font:700 20px var(--mono);clip-path:polygon(0 0,83% 0,100% 17%,100% 100%,17% 100%,0 83%);}
+.wallet-compact .wallet-icon{width:31px;height:31px;font-size:17px;}
+.wallet-label{min-width:0;}
+.wallet-kind{color:#a0b3c4;font-size:11px;line-height:1.3;display:block;overflow-wrap:anywhere;}
+.wallet-label h3{font:700 16px/1.3 var(--title);margin-top:3px;overflow-wrap:anywhere;}
+.wallet-compact .wallet-label h3{font-size:14px;}
+.wallet-amount{font:700 clamp(21px,2.1vw,30px)/1.2 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.045em;color:var(--light);overflow-wrap:anywhere;}
+.wallet-amount.negative{color:var(--red);}
+.wallet-compact .wallet-amount{font-size:clamp(16px,1.65vw,23px);}
+.wallet-opening{font-size:12px;margin-top:9px;overflow-wrap:anywhere;}
+.wallet-card .card-actions{gap:6px;margin-top:18px;}
+.wallet-card .card-actions .btn{font-size:12px;}
+.wallet-total-panel{padding:23px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-color:#28677d;background:linear-gradient(115deg,#153444,#10202e);margin-bottom:14px;}
+.wallet-total-panel .statlabel{margin-bottom:10px;}
+.wallet-total{font:700 clamp(27px,3.3vw,42px)/1.2 var(--mono);letter-spacing:-.045em;color:var(--cyan);overflow-wrap:anywhere;}
+.wallet-total-panel>div{min-width:0;}
+.wallet-notice{display:flex;align-items:flex-start;gap:9px;margin:0 0 18px;padding:12px 14px;border:1px solid #345266;background:#0e1c28;color:#afc4d5;font-size:13px;line-height:1.55;}
+.wallet-notice .statusdot{margin:6px 0 0;flex-shrink:0;}
+.wallet-notice strong{color:var(--light);}
+.page-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+.form-note{font-size:12px;line-height:1.55;color:var(--muted);}
+.inline-storage{background:#0b1a25;border:1px solid #315366;padding:13px;display:grid;gap:12px;}
+.modal{max-width:550px;}
+.txn-text{min-width:0;}
+.txn-title b{white-space:normal;overflow-wrap:anywhere;max-width:230px;}
+.txn-party{font-size:12px;color:var(--muted);display:block;white-space:normal;overflow-wrap:anywhere;max-width:230px;margin-top:3px;}
+.transactions .cell-cat,.transactions .cell-storage{white-space:normal;max-width:150px;min-width:100px;overflow-wrap:anywhere;color:#adc3d3;font-size:12px;line-height:1.45;}
+.transactions .txn-mobile-meta{display:none;}
+.transfer-amount{color:#73a9ff;}
+#filterOther{max-width:220px;}
+#filterWallet{max-width:235px;}
+.report-wallet-panel{padding:20px;}
+.report-wallet-note{margin-bottom:13px;}
+.report-wallet-line{border-top:1px solid var(--border);padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;}
+.report-wallet-line span:first-child{min-width:0;overflow-wrap:anywhere;}
+.report-wallet-line span:last-child{text-align:right;white-space:nowrap;}
+/* Wider tables keep category and storage details in dedicated columns; compact panels show them below the description. */
+#overview .transactions .cell-cat,#overview .transactions .cell-storage{display:none;}
+#overview .transactions .txn-mobile-meta{display:block;white-space:normal;max-width:230px;overflow-wrap:anywhere;}
+@media(max-width:1150px){
+ .wallet-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .wallet-compact .wallet-amount{font-size:21px;}
+ #reports .transactions .cell-storage{display:none;}
+ #reports .transactions .txn-mobile-meta{display:block;white-space:normal;max-width:200px;overflow-wrap:anywhere;}
+}
+@media(min-width:681px) and (max-width:900px){
+ .sidebar .navbutton{min-height:43px;}
+}
+@media(max-width:680px){
+ .sidebar .nav{justify-content:flex-start;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#31586c transparent;}
+ .sidebar .navbutton{flex:1 0 62px;min-width:62px;max-width:95px;}
+ .sidebar .navbutton .navtext{font-size:10px;}
+ .storage-overview{margin-bottom:14px;}
+ .wallet-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+ .wallet-grid:not(.wallet-overview-grid){grid-template-columns:minmax(0,1fr);}
+ .wallet-compact{padding:11px;}
+ .wallet-compact .wallet-amount{font-size:clamp(16px,4.5vw,22px);}
+ .wallet-card-head{margin-bottom:12px;}
+ .wallet-total-panel{padding:17px;}
+ .wallet-notice{font-size:12px;}
+ .page-heading:has(.page-actions){flex-wrap:wrap;}
+ .page-actions{justify-content:flex-start;}
+ .transactions .cell-cat,.transactions .cell-storage{display:none;}
+ .transactions .txn-mobile-meta{display:block;white-space:normal;overflow-wrap:anywhere;max-width:160px;}
+ .txn-title b,.txn-party{max-width:160px;}
+ #filterWallet,#filterOther{max-width:100%;width:100%;}
+ .report-wallet-panel{padding:15px;}
+ .modal{padding:18px;}
+}
+@media(min-width:1051px){
+ .report-grid .table-panel{grid-column:2;grid-row:1;}
+ .report-grid .report-wallet-panel{grid-column:1/-1;grid-row:2;}
+}
